@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0e11" />
+  <title>US Stocks Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      background-color: #050608;
+      color: #f8fafc;
+      font-family: 'Inter', 'Noto Sans Thai', sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#050608] text-slate-100">
+  <div class="w-full max-w-[480px] min-h-screen bg-[#0d0e11] border-x border-[#1e2129] flex flex-col pb-12">
+
+    <!-- Header -->
+    <header class="px-4 pt-5 pb-3 sticky top-0 z-30 bg-[#0d0e11]/95 backdrop-blur-md border-b border-[#1b1e26]">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-[20px] font-bold tracking-tight text-white">รายการถือครอง</h1>
+            <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              US Stocks
+            </span>
+            <button id="refreshBtn" type="button"
+              class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#181b22] hover:bg-[#222630] border border-[#2a2f3d] text-emerald-400 transition">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>Live Sync</span>
+            </button>
+          </div>
+          <p id="headerSubtext" class="text-[11px] text-[#8b92a2] mt-0.5 tabular-nums truncate">
+            เรท $1 = ฿33.83 • พร้อมใช้งานบนมือถือ
+          </p>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="currencyBtn" type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-[#181a20] hover:bg-[#22252e] border border-[#282c37] text-xs font-semibold text-slate-200 transition tabular-nums">
+            <span id="currencyIcon" class="text-emerald-400">฿</span>
+            <span id="currencyLabel">THB</span>
+          </button>
+          <select id="planSelect" aria-label="เลือกแผนการลงทุน"
+            class="px-2 py-1.5 rounded-xl bg-[#181a20] border border-[#282c37] text-xs font-medium text-slate-200 focus:outline-none">
+            <option value="ALL">ทุกแผน</option>
+            <option value="High-growth">High-growth</option>
+            <option value="Retirement">Retirement</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Main Tabs -->
+      <nav class="flex items-center justify-between gap-1 mt-3.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-main="holdings" class="main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition">รายการหุ้น</button>
+        <button type="button" data-main="analytic" class="main-tab px-4 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap bg-white text-[#0d0e11] transition">Analytic</button>
+        <button type="button" data-main="risk" class="main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition">ความเสี่ยง</button>
+        <button type="button" data-main="history" class="main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition">ประวัติ</button>
+        <button type="button" data-main="cash" class="main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition">เงินสด</button>
+      </nav>
+    </header>
+
+    <!-- ANALYTIC VIEW -->
+    <main id="panel-analytic" class="flex-1 flex flex-col">
+      <div class="grid grid-cols-3 border-b border-[#1f222b] px-2 text-center">
+        <button type="button" data-sub="dashboard" class="sub-tab py-3 text-[13px] font-semibold text-white border-b-2 border-white transition">Dashboard</button>
+        <button type="button" data-sub="allocation" class="sub-tab py-3 text-[13px] font-medium text-[#8b92a2] border-b-2 border-transparent hover:text-slate-200 transition">สัดส่วนการลงทุน</button>
+        <button type="button" data-sub="growth" class="sub-tab py-3 text-[13px] font-medium text-[#8b92a2] border-b-2 border-transparent hover:text-slate-200 transition">การเติบโต</button>
+      </div>
+
+      <!-- SUB: DASHBOARD -->
+      <section id="sub-dashboard" class="px-4 pt-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <button id="privacyBtn" type="button"
+              class="px-3 h-9 rounded-full bg-white text-[#0d0e11] text-xs font-semibold flex items-center gap-1.5 shadow transition">
+              <span id="privacyLabel">ซ่อนยอด</span>
+            </button>
+            <button id="refreshLiveActionBtn" type="button"
+              class="px-3 h-9 rounded-full bg-[#181a20] hover:bg-[#222630] border border-[#282c37] text-xs font-semibold text-emerald-400 transition">
+              รีเฟรชราคาสด
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5 bg-[#15171c] p-1 rounded-full border border-[#242832]">
+            <button id="modeListBtn" type="button" class="px-3 h-7 rounded-full text-xs font-medium text-[#8b92a2] hover:text-white transition">รายการ</button>
+            <button id="modeDonutBtn" type="button" class="px-3 h-7 rounded-full text-xs font-semibold bg-white text-[#0d0e11] transition">วงแหวน</button>
+          </div>
+        </div>
+
+        <!-- Donut Chart -->
+        <div id="donutBox" class="relative w-full max-w-[320px] aspect-square mx-auto flex items-center justify-center">
+          <svg id="donutSvg" viewBox="0 0 300 300" class="w-full h-full">
+            <g id="donutSlices"></g>
+            <circle cx="150" cy="150" r="68" fill="#14161b" stroke="#242832" stroke-width="2" />
+            <text id="donutPct" x="150" y="143" text-anchor="middle" fill="#22c55e" font-size="22" font-weight="700" class="tabular-nums">+2.35%</text>
+            <text id="donutTitle" x="150" y="163" text-anchor="middle" fill="#e2e8f0" font-size="11">ผลตอบแทนรวม</text>
+            <text id="donutSub" x="150" y="180" text-anchor="middle" fill="#8b92a2" font-size="10.5" class="tabular-nums">แตะกลีบเพื่อดูหุ้น</text>
+          </svg>
+        </div>
+
+        <!-- List Mode -->
+        <div id="dashListBox" class="hidden space-y-2"></div>
+
+        <!-- KPI Strip -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3">
+            <div class="text-[10.5px] text-[#8b92a2]">มูลค่าพอร์ตรวม</div>
+            <div id="kpiVal" class="text-[15px] font-bold text-white mt-0.5 tabular-nums">฿3,098.96</div>
+            <div id="kpiValSub" class="text-[10px] text-[#8b92a2] mt-0.5 tabular-nums">$91.60 USD</div>
+          </div>
+          <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3">
+            <div class="text-[10.5px] text-[#8b92a2]">ต้นทุนรวม</div>
+            <div id="kpiCost" class="text-[15px] font-bold text-slate-200 mt-0.5 tabular-nums">฿3,027.74</div>
+            <div id="kpiCostSub" class="text-[10px] text-[#8b92a2] mt-0.5 tabular-nums">$89.50 USD</div>
+          </div>
+          <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3">
+            <div class="text-[10.5px] text-[#8b92a2]">กำไร/ขาดทุน</div>
+            <div id="kpiPl" class="text-[15px] font-bold text-emerald-400 mt-0.5 tabular-nums">+฿71.22</div>
+            <div id="kpiPlPct" class="text-[10px] text-emerald-400 mt-0.5 tabular-nums">+2.35%</div>
+          </div>
+        </div>
+
+        <!-- Plan Split -->
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-xs mb-2">
+            <span class="text-slate-300 font-medium">สัดส่วนตามแผนลงทุน</span>
+            <span id="planSplitLabel" class="text-[#8b92a2] text-[11px] tabular-nums"></span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[#1e222b] overflow-hidden flex">
+            <div id="hgBar" class="bg-emerald-500 h-full transition-all duration-300" style="width:50%"></div>
+            <div id="retBar" class="bg-sky-400 h-full transition-all duration-300" style="width:50%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB: ALLOCATION -->
+      <section id="sub-allocation" class="hidden px-4 pt-4 space-y-3">
+        <div class="text-center text-xs text-[#9ca3af]">สรุปสัดส่วนและมูลค่าตามแผน</div>
+        <div id="allocationCards" class="space-y-2.5"></div>
+      </section>
+
+      <!-- SUB: GROWTH -->
+      <section id="sub-growth" class="hidden px-4 pt-4 space-y-3">
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-4">
+          <div class="text-xs text-[#8b92a2]">ภาพรวมการเติบโตของพอร์ต</div>
+          <div id="growthSummary" class="text-lg font-bold text-emerald-400 mt-1 tabular-nums"></div>
+          <p class="text-xs text-[#9ca3af] mt-2 leading-relaxed">
+            พอร์ตแบ่งเป็น High-growth เพื่อเร่งการเติบโตระยะยาว และ Retirement เพื่อสร้างฐานพอร์ตมั่นคงต่อเนื่อง
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- OTHER MAIN TABS -->
+    <section id="panel-holdings" class="hidden px-4 pt-4 space-y-2.5"></section>
+    <section id="panel-risk" class="hidden px-4 pt-4 space-y-3"></section>
+    <section id="panel-history" class="hidden px-4 pt-4 space-y-2.5"></section>
+    <section id="panel-cash" class="hidden px-4 pt-4 space-y-3"></section>
+  </div>
+
+  <script>
+    const state = {
+      currency: 'THB',
+      rate: 33.83,
+      plan: 'ALL',
+      mainTab: 'analytic',
+      subTab: 'dashboard',
+      dashMode: 'donut',
+      hidden: false,
+      selectedTicker: null,
+      cashUsd: 24.50,
+      stocks: [
+        { ticker: 'NVDA', name: 'NVIDIA Corp.', plan: 'High-growth', shares: 0.45, costUsd: 52.00, priceUsd: 54.60, color: '#22c55e' },
+        { ticker: 'QQQM', name: 'Invesco NASDAQ 100', plan: 'High-growth', shares: 0.10, costUsd: 18.50, priceUsd: 19.10, color: '#10b981' },
+        { ticker: 'VOO',  name: 'Vanguard S&P 500', plan: 'Retirement', shares: 0.03, costUsd: 14.20, priceUsd: 14.50, color: '#38bdf8' },
+        { ticker: 'MSFT', name: 'Microsoft Corp.', plan: 'Retirement', shares: 0.012, costUsd: 4.80, priceUsd: 4.90, color: '#818cf8' }
+      ],
+      history: [
+        { date: '28 พ.ย.', title: 'ซื้อ NVDA (DCA)', amountUsd: 20.00, type: 'BUY' },
+        { date: '20 พ.ย.', title: 'ซื้อ VOO (Retirement)', amountUsd: 14.20, type: 'BUY' },
+        { date: '12 พ.ย.', title: 'ซื้อ QQQM', amountUsd: 18.50, type: 'BUY' }
+      ]
+    };
+
+    function fmtMoney(usd) {
+      if (state.hidden) return '••••';
+      if (state.currency === 'THB') {
+        return '฿' + (usd * state.rate).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtSub(usd) {
+      if (state.hidden) return '••••';
+      if (state.currency === 'THB') {
+        return '$' + usd.toFixed(2) + ' USD';
+      }
+      return '฿' + (usd * state.rate).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function getFilteredStocks() {
+      if (state.plan === 'ALL') return state.stocks;
+      return state.stocks.filter(s => s.plan === state.plan);
+    }
+
+    function renderAll() {
+      document.getElementById('currencyIcon').textContent = state.currency === 'THB' ? '฿' : '$';
+      document.getElementById('currencyLabel').textContent = state.currency;
+      document.getElementById('privacyLabel').textContent = state.hidden ? 'แสดงยอด' : 'ซ่อนยอด';
+
+      document.querySelectorAll('.main-tab').forEach(btn => {
+        const active = btn.dataset.main === state.mainTab;
+        btn.className = active
+          ? 'main-tab px-4 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap bg-white text-[#0d0e11] transition'
+          : 'main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition';
+      });
+
+      ['analytic', 'holdings', 'risk', 'history', 'cash'].forEach(key => {
+        const el = document.getElementById('panel-' + key);
+        if (el) el.classList.toggle('hidden', state.mainTab !== key);
+      });
+
+      document.querySelectorAll('.sub-tab').forEach(btn => {
+        const active = btn.dataset.sub === state.subTab;
+        btn.className = active
+          ? 'sub-tab py-3 text-[13px] font-semibold text-white border-b-2 border-white transition'
+          : 'sub-tab py-3 text-[13px] font-medium text-[#8b92a2] border-b-2 border-transparent hover:text-slate-200 transition';
+      });
+
+      ['dashboard', 'allocation', 'growth'].forEach(sub => {
+        const el = document.getElementById('sub-' + sub);
+        if (el) el.classList.toggle('hidden', state.subTab !== sub);
+      });
+
+      const list = getFilteredStocks();
+      const totalVal = list.reduce((sum, s) => sum + s.shares * s.priceUsd, 0);
+      const totalCost = list.reduce((sum, s) => sum + s.shares * s.costUsd, 0);
+      const plUsd = totalVal - totalCost;
+      const plPct = totalCost > 0 ? (plUsd / totalCost) * 100 : 0;
+
+      document.getElementById('kpiVal').textContent = fmtMoney(totalVal);
+      document.getElementById('kpiValSub').textContent = fmtSub(totalVal);
+      document.getElementById('kpiCost').textContent = fmtMoney(totalCost);
+      document.getElementById('kpiCostSub').textContent = fmtSub(totalCost);
+
+      const sign = plUsd >= 0 ? '+' : '-';
+      const absPlUsd = Math.abs(plUsd);
+      const plEl = document.getElementById('kpiPl');
+      plEl.textContent = (state.hidden ? '' : sign) + fmtMoney(absPlUsd);
+      plEl.className = 'text-[15px] font-bold mt-0.5 tabular-nums ' + (plUsd >= 0 ? 'text-emerald-400' : 'text-red-400');
+
+      const plPctEl = document.getElementById('kpiPlPct');
+      plPctEl.textContent = state.hidden ? '••••' : `${sign}${Math.abs(plPct).toFixed(2)}%`;
+      plPctEl.className = 'text-[10px] mt-0.5 tabular-nums ' + (plUsd >= 0 ? 'text-emerald-400' : 'text-red-400');
+
+      const hgVal = state.stocks.filter(s => s.plan === 'High-growth').reduce((a, b) => a + b.shares * b.priceUsd, 0);
+      const retVal = state.stocks.filter(s => s.plan === 'Retirement').reduce((a, b) => a + b.shares * b.priceUsd, 0);
+      const allVal = hgVal + retVal || 1;
+      const hgPct = (hgVal / allVal) * 100;
+      const retPct = (retVal / allVal) * 100;
+      document.getElementById('hgBar').style.width = hgPct.toFixed(1) + '%';
+      document.getElementById('retBar').style.width = retPct.toFixed(1) + '%';
+      document.getElementById('planSplitLabel').textContent = `High-growth ${hgPct.toFixed(1)}% • Retirement ${retPct.toFixed(1)}%`;
+
+      const selected = list.find(s => s.ticker === state.selectedTicker);
+      const centerPctEl = document.getElementById('donutPct');
+      const centerTitleEl = document.getElementById('donutTitle');
+      const centerSubEl = document.getElementById('donutSub');
+
+      if (selected) {
+        const sVal = selected.shares * selected.priceUsd;
+        const sCost = selected.shares * selected.costUsd;
+        const sPct = sCost > 0 ? ((sVal - sCost) / sCost) * 100 : 0;
+        centerPctEl.textContent = state.hidden ? '••••' : `${sPct >= 0 ? '+' : ''}${sPct.toFixed(2)}%`;
+        centerPctEl.setAttribute('fill', sPct >= 0 ? '#22c55e' : '#ef4444');
+        centerTitleEl.textContent = selected.ticker;
+        centerSubEl.textContent = fmtMoney(sVal);
+      } else {
+        centerPctEl.textContent = state.hidden ? '••••' : `${sign}${Math.abs(plPct).toFixed(2)}%`;
+        centerPctEl.setAttribute('fill', plUsd >= 0 ? '#22c55e' : '#ef4444');
+        centerTitleEl.textContent = 'ผลตอบแทนรวม';
+        centerSubEl.textContent = `หุ้นที่ถือ ${list.length} ตัว`;
+      }
+
+      renderDonut(list, totalVal);
+      renderDashList(list, totalVal);
+      renderAllocation(hgVal, retVal, allVal);
+      renderGrowth(plUsd, plPct);
+      renderHoldingsTab(list, totalVal);
+      renderRiskTab(list, totalVal);
+      renderHistoryTab();
+      renderCashTab();
+    }
+
+    function polarToCartesian(cx, cy, r, angleDeg) {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function renderDonut(list, totalVal) {
+      const g = document.getElementById('donutSlices');
+      g.innerHTML = '';
+      if (!list.length || totalVal <= 0) return;
+
+      let startAngle = 0;
+      list.forEach(item => {
+        const val = item.shares * item.priceUsd;
+        const sweep = (val / totalVal) * 360;
+        const endAngle = startAngle + sweep;
+        const largeArc = sweep > 180 ? 1 : 0;
+        const outerR = state.selectedTicker === item.ticker ? 124 : 118;
+        const innerR = 76;
+
+        const p1 = polarToCartesian(150, 150, outerR, startAngle);
+        const p2 = polarToCartesian(150, 150, outerR, endAngle);
+        const p3 = polarToCartesian(150, 150, innerR, endAngle);
+        const p4 = polarToCartesian(150, 150, innerR, startAngle);
+
+        const d = [
+          `M ${p1.x} ${p1.y}`,
+          `A ${outerR} ${outerR} 0 ${largeArc} 1 ${p2.x} ${p2.y}`,
+          `L ${p3.x} ${p3.y}`,
+          `A ${innerR} ${innerR} 0 ${largeArc} 0 ${p4.x} ${p4.y}`,
+          'Z'
+        ].join(' ');
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', item.color || '#22c55e');
+        path.setAttribute('stroke', '#0d0e11');
+        path.setAttribute('stroke-width', '2.5');
+        path.style.cursor = 'pointer';
+        path.addEventListener('click', () => {
+          state.selectedTicker = state.selectedTicker === item.ticker ? null : item.ticker;
+          renderAll();
+        });
+        g.appendChild(path);
+
+        const mid = polarToCartesian(150, 150, 98, startAngle + sweep / 2);
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', mid.x);
+        label.setAttribute('y', mid.y + 4);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('fill', '#050608');
+        label.setAttribute('font-size', '10.5');
+        label.setAttribute('font-weight', '800');
+        label.style.pointerEvents = 'none';
+        label.textContent = item.ticker;
+        g.appendChild(label);
+
+        startAngle = endAngle;
+      });
+    }
+
+    function renderDashList(list, totalVal) {
+      const box = document.getElementById('dashListBox');
+      document.getElementById('donutBox').classList.toggle('hidden', state.dashMode !== 'donut');
+      box.classList.toggle('hidden', state.dashMode !== 'list');
+      document.getElementById('modeListBtn').className = state.dashMode === 'list'
+        ? 'px-3 h-7 rounded-full text-xs font-semibold bg-white text-[#0d0e11] transition'
+        : 'px-3 h-7 rounded-full text-xs font-medium text-[#8b92a2] hover:text-white transition';
+      box.innerHTML = list.map(s => {
+        const val = s.shares * s.priceUsd;
+        const pct = totalVal > 0 ? ((val / totalVal) * 100).toFixed(1) : '0.0';
+        return `
+          <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-white">${s.ticker} <span class="text-[11px] font-normal text-[#8b92a2]">${s.plan}</span></div>
+              <div class="text-[11px] text-[#8b92a2] tabular-nums">${s.shares} หุ้น • สัดส่วน ${pct}%</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="text-sm font-bold text-white">${fmtMoney(val)}</div>
+              <div class="text-[10.5px] text-[#8b92a2]">${fmtSub(val)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAllocation(hgVal, retVal, allVal) {
+      const el = document.getElementById('allocationCards');
+      const rows = [
+        { name: 'High-growth plan', val: hgVal, pct: (hgVal / allVal) * 100, accent: 'bg-emerald-500' },
+        { name: 'Retirement plan', val: retVal, pct: (retVal / allVal) * 100, accent: 'bg-sky-400' }
+      ];
+      el.innerHTML = rows.map(r => `
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3.5">
+          <div class="flex items-center justify-between text-sm font-semibold text-white">
+            <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${r.accent}"></span>${r.name}</span>
+            <span class="tabular-nums">${r.pct.toFixed(1)}%</span>
+          </div>
+          <div class="text-xs text-[#8b92a2] mt-1 tabular-nums">${fmtMoney(r.val)} (${fmtSub(r.val)})</div>
+        </div>
+      `).join('');
+    }
+
+    function renderGrowth(plUsd, plPct) {
+      const el = document.getElementById('growthSummary');
+      if (state.hidden) {
+        el.textContent = '••••';
+        return;
+      }
+      const sign = plUsd >= 0 ? '+' : '-';
+      el.textContent = `${sign}${fmtMoney(Math.abs(plUsd))} (${sign}${Math.abs(plPct).toFixed(2)}%)`;
+      el.className = 'text-lg font-bold mt-1 tabular-nums ' + (plUsd >= 0 ? 'text-emerald-400' : 'text-red-400');
+    }
+
+    function renderHoldingsTab(list, totalVal) {
+      const el = document.getElementById('panel-holdings');
+      el.innerHTML = list.map(s => {
+        const val = s.shares * s.priceUsd;
+        const cost = s.shares * s.costUsd;
+        const pl = val - cost;
+        const plPct = cost > 0 ? (pl / cost) * 100 : 0;
+        const weight = totalVal > 0 ? (val / totalVal) * 100 : 0;
+        return `
+          <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-base font-bold text-white">${s.ticker}</div>
+                <div class="text-xs text-[#8b92a2]">${s.name} • ${s.plan}</div>
+              </div>
+              <div class="text-right tabular-nums">
+                <div class="text-sm font-bold text-white">${fmtMoney(val)}</div>
+                <div class="text-xs ${pl >= 0 ? 'text-emerald-400' : 'text-red-400'}">${state.hidden ? '••••' : `${pl >= 0 ? '+' : ''}${plPct.toFixed(2)}%`}</div>
+              </div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-[#1e222b] flex items-center justify-between text-[11px] text-[#8b92a2] tabular-nums">
+              <span>จำนวน ${s.shares} หุ้น</span>
+              <span>สัดส่วน ${weight.toFixed(1)}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRiskTab(list, totalVal) {
+      const el = document.getElementById('panel-risk');
+      const top = [...list].sort((a, b) => (b.shares * b.priceUsd) - (a.shares * a.priceUsd))[0];
+      const topPct = top && totalVal > 0 ? (((top.shares * top.priceUsd) / totalVal) * 100).toFixed(1) : '0.0';
+      el.innerHTML = `
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-4 space-y-2">
+          <div class="text-xs text-[#8b92a2]">การกระจุกตัวของหุ้นสูงสุด</div>
+          <div class="text-base font-bold text-white tabular-nums">${top ? `${top.ticker} (${topPct}%)` : '-'}</div>
+          <p class="text-xs text-[#9ca3af] leading-relaxed">การกระจายระหว่าง High-growth และ Retirement ช่วยลดความผันผวนของพอร์ตระยะยาว</p>
+        </div>
+      `;
+    }
+
+    function renderHistoryTab() {
+      const el = document.getElementById('panel-history');
+      el.innerHTML = state.history.map(h => `
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-semibold text-white">${h.title}</div>
+            <div class="text-xs text-[#8b92a2]">${h.date} • ${h.type}</div>
+          </div>
+          <div class="text-sm font-bold text-emerald-400 tabular-nums">${fmtMoney(h.amountUsd)}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderCashTab() {
+      const el = document.getElementById('panel-cash');
+      el.innerHTML = `
+        <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-4">
+          <div class="text-xs text-[#8b92a2]">เงินสดพร้อมลงทุน (USD)</div>
+          <div class="text-xl font-bold text-white mt-1 tabular-nums">${fmtMoney(state.cashUsd)}</div>
+          <div class="text-xs text-[#8b92a2] mt-0.5 tabular-nums">${fmtSub(state.cashUsd)}</div>
+        </div>
+      `;
+    }
+
+    function pulseRefresh() {
+      state.stocks = state.stocks.map(s => {
+        const delta = 1 + (Math.random() - 0.48) * 0.012;
+        return { ...s, priceUsd: Number((s.priceUsd * delta).toFixed(4)) };
+      });
+      const now = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('headerSubtext').textContent = `เรท $1 = ฿${state.rate.toFixed(2)} • อัปเดตล่าสุด ${now}`;
+      renderAll();
+    }
+
+    document.getElementById('currencyBtn').addEventListener('click', () => {
+      state.currency = state.currency === 'THB' ? 'USD' : 'THB';
+      renderAll();
+    });
+
+    document.getElementById('planSelect').addEventListener('change', (e) => {
+      state.plan = e.target.value;
+      state.selectedTicker = null;
+      renderAll();
+    });
+document.getElementById('privacyBtn').addEventListener('click', () => {
+      state.hidden = !state.hidden;
+      renderAll();
+    });
+
+    document.getElementById('modeListBtn').addEventListener('click', () => {
+      state.dashMode = 'list';
+      renderAll();
+    });
+
+    document.getElementById('modeDonutBtn').addEventListener('click', () => {
+      state.dashMode = 'donut';
+      renderAll();
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', pulseRefresh);
+    document.getElementById('refreshLiveActionBtn').addEventListener('click', pulseRefresh);
+
+    document.querySelectorAll('.main-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mainTab = btn.dataset.main;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.sub-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.subTab = btn.dataset.sub;
+        renderAll();
+      });
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
