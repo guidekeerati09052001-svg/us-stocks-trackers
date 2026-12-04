@@ -27,7 +27,6 @@
 <body class="min-h-screen flex justify-center bg-[#050608] text-slate-100">
   <div class="w-full max-w-[480px] min-h-screen bg-[#0d0e11] border-x border-[#1e2129] flex flex-col pb-12">
 
-    <!-- Header -->
     <header class="px-4 pt-5 pb-3 sticky top-0 z-30 bg-[#0d0e11]/95 backdrop-blur-md border-b border-[#1b1e26]">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
@@ -62,7 +61,6 @@
         </div>
       </div>
 
-      <!-- Main Tabs -->
       <nav class="flex items-center justify-between gap-1 mt-3.5 overflow-x-auto no-scrollbar">
         <button type="button" data-main="holdings" class="main-tab px-3.5 py-2 rounded-full text-[13px] font-medium whitespace-nowrap text-[#9ca3af] hover:text-white transition">รายการหุ้น</button>
         <button type="button" data-main="analytic" class="main-tab px-4 py-2 rounded-full text-[13px] font-semibold whitespace-nowrap bg-white text-[#0d0e11] transition">Analytic</button>
@@ -72,15 +70,13 @@
       </nav>
     </header>
 
-    <!-- ANALYTIC VIEW -->
-    <main id="panel-analytic" class="flex-1 flex flex-col">
+        <main id="panel-analytic" class="flex-1 flex flex-col">
       <div class="grid grid-cols-3 border-b border-[#1f222b] px-2 text-center">
         <button type="button" data-sub="dashboard" class="sub-tab py-3 text-[13px] font-semibold text-white border-b-2 border-white transition">Dashboard</button>
         <button type="button" data-sub="allocation" class="sub-tab py-3 text-[13px] font-medium text-[#8b92a2] border-b-2 border-transparent hover:text-slate-200 transition">สัดส่วนการลงทุน</button>
         <button type="button" data-sub="growth" class="sub-tab py-3 text-[13px] font-medium text-[#8b92a2] border-b-2 border-transparent hover:text-slate-200 transition">การเติบโต</button>
       </div>
 
-      <!-- SUB: DASHBOARD -->
       <section id="sub-dashboard" class="px-4 pt-4 space-y-4">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
@@ -100,7 +96,6 @@
           </div>
         </div>
 
-        <!-- Donut Chart -->
         <div id="donutBox" class="relative w-full max-w-[320px] aspect-square mx-auto flex items-center justify-center">
           <svg id="donutSvg" viewBox="0 0 300 300" class="w-full h-full">
             <g id="donutSlices"></g>
@@ -111,10 +106,8 @@
           </svg>
         </div>
 
-        <!-- List Mode -->
         <div id="dashListBox" class="hidden space-y-2"></div>
 
-        <!-- KPI Strip -->
         <div class="grid grid-cols-3 gap-2">
           <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3">
             <div class="text-[10.5px] text-[#8b92a2]">มูลค่าพอร์ตรวม</div>
@@ -133,7 +126,6 @@
           </div>
         </div>
 
-        <!-- Plan Split -->
         <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-3.5">
           <div class="flex items-center justify-between text-xs mb-2">
             <span class="text-slate-300 font-medium">สัดส่วนตามแผนลงทุน</span>
@@ -146,13 +138,11 @@
         </div>
       </section>
 
-      <!-- SUB: ALLOCATION -->
       <section id="sub-allocation" class="hidden px-4 pt-4 space-y-3">
         <div class="text-center text-xs text-[#9ca3af]">สรุปสัดส่วนและมูลค่าตามแผน</div>
         <div id="allocationCards" class="space-y-2.5"></div>
       </section>
 
-      <!-- SUB: GROWTH -->
       <section id="sub-growth" class="hidden px-4 pt-4 space-y-3">
         <div class="bg-[#14161b] border border-[#222630] rounded-2xl p-4">
           <div class="text-xs text-[#8b92a2]">ภาพรวมการเติบโตของพอร์ต</div>
@@ -164,14 +154,13 @@
       </section>
     </main>
 
-    <!-- OTHER MAIN TABS -->
     <section id="panel-holdings" class="hidden px-4 pt-4 space-y-2.5"></section>
     <section id="panel-risk" class="hidden px-4 pt-4 space-y-3"></section>
     <section id="panel-history" class="hidden px-4 pt-4 space-y-2.5"></section>
     <section id="panel-cash" class="hidden px-4 pt-4 space-y-3"></section>
   </div>
 
-  <script>
+    <script>
     const state = {
       currency: 'THB',
       rate: 33.83,
@@ -365,13 +354,17 @@
       });
     }
 
-    function renderDashList(list, totalVal) {
+          function renderDashList(list, totalVal) {
       const box = document.getElementById('dashListBox');
       document.getElementById('donutBox').classList.toggle('hidden', state.dashMode !== 'donut');
       box.classList.toggle('hidden', state.dashMode !== 'list');
       document.getElementById('modeListBtn').className = state.dashMode === 'list'
         ? 'px-3 h-7 rounded-full text-xs font-semibold bg-white text-[#0d0e11] transition'
         : 'px-3 h-7 rounded-full text-xs font-medium text-[#8b92a2] hover:text-white transition';
+      document.getElementById('modeDonutBtn').className = state.dashMode === 'donut'
+        ? 'px-3 h-7 rounded-full text-xs font-semibold bg-white text-[#0d0e11] transition'
+        : 'px-3 h-7 rounded-full text-xs font-medium text-[#8b92a2] hover:text-white transition';
+
       box.innerHTML = list.map(s => {
         const val = s.shares * s.priceUsd;
         const pct = totalVal > 0 ? ((val / totalVal) * 100).toFixed(1) : '0.0';
@@ -504,7 +497,8 @@
       state.selectedTicker = null;
       renderAll();
     });
-document.getElementById('privacyBtn').addEventListener('click', () => {
+
+    document.getElementById('privacyBtn').addEventListener('click', () => {
       state.hidden = !state.hidden;
       renderAll();
     });
